@@ -1,0 +1,12 @@
+{
+  "name": "micro-langid-verifier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency <500B 20-language detector live verification studio",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

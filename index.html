@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>micro-langid · &lt; 500 字节零依赖 20 语种检测器在线验证</title>
+  <meta name="description" content="487B Python / 497B JavaScript 零依赖 20 语种检测器在线实时验证与 2,368 条留出测试集实测台。" />
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --bg-card: #ffffff;
+      --bg-subtle: #eeeae0;
+      --bg-inset: #faf8f4;
+      --border: #dfd9cb;
+      --border-strong: #c8c0ae;
+      --text: #181715;
+      --text-sec: #575248;
+      --text-muted: #847d70;
+      --accent: #146c54;
+      --accent-hover: #0e523f;
+      --accent-soft: rgba(20, 108, 84, 0.11);
+      --accent-border: rgba(20, 108, 84, 0.34);
+      --amber: #b46914;
+      --amber-soft: rgba(180, 105, 20, 0.12);
+      --danger: #b8372b;
+      --shadow: 0 2px 10px rgba(24, 20, 12, 0.05), 0 1px 2px rgba(24, 20, 12, 0.04);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    html.dark {
+      --bg: #0e1116;
+      --bg-card: #151a22;
+      --bg-subtle: #1e2530;
+      --bg-inset: #10141b;
+      --border: #262f3d;
+      --border-strong: #374357;
+      --text: #ecf0f6;
+      --text-sec: #9aa6b8;
+      --text-muted: #687588;
+      --accent: #2bb88e;
+      --accent-hover: #3ad0a4;
+      --accent-soft: rgba(43, 184, 142, 0.15);
+      --accent-border: rgba(43, 184, 142, 0.42);
+      --amber: #f0a444;
+      --amber-soft: rgba(240, 164, 68, 0.15);
+      --danger: #e55c4f;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 16px 36px;
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .byte-seal {
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.3px;
+    }
+    .site-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--text-sec);
+      font-size: 0.86rem;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & Segments */
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--bg-subtle); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    /* Grid */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 940px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card + .card { margin-top: 16px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    /* Preset Language Chips */
+    .chip-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .lang-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-inset);
+      color: var(--text-sec);
+      border-radius: 6px;
+      padding: 4px 8.5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .lang-chip:hover, .lang-chip.active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .lang-chip code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.8;
+      margin-right: 3px;
+    }
+
+    /* Input Textarea */
+    .input-box {
+      width: 100%;
+      min-height: 104px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      outline: none;
+    }
+    .input-box:focus { border-color: var(--accent); }
+
+    /* Hero Result Banner */
+    .result-banner {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .res-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .iso-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .res-lang-name {
+      font-size: 1.18rem;
+      font-weight: 750;
+    }
+    .res-meta {
+      font-size: 12.5px;
+      color: var(--text-sec);
+      font-family: var(--font-mono);
+    }
+    .truth-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .truth-ok { background: rgba(20, 108, 84, 0.18); color: var(--accent); }
+    .truth-err { background: rgba(184, 55, 43, 0.16); color: var(--danger); }
+
+    /* X-Ray Highlight Box */
+    .xray-section {
+      margin-top: 14px;
+    }
+    .sec-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .xray-text {
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-size: 14.5px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .xray-hit {
+      background: var(--accent-soft);
+      border-bottom: 2px solid var(--accent);
+      color: var(--text);
+      font-weight: 600;
+      border-radius: 2px;
+      padding: 0 1px;
+    }
+
+    /* Candidate Score Bars */
+    .score-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .score-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 145px 38px;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+    }
+    @media (max-width: 560px) {
+      .score-row { grid-template-columns: 98px 1fr 36px; }
+      .score-pat { display: none; }
+    }
+    .score-track {
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+    }
+    .score-pat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .score-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* Code Box */
+    .code-pre {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.2px;
+      line-height: 1.52;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    /* Benchmark Summary Metrics */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .kpi-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+    }
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .kpi-cap {
+      font-size: 11.5px;
+      color: var(--text-sec);
+    }
+
+    .bench-table-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+    table.bench-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .bench-tbl th, .bench-tbl td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .bench-tbl th:first-child, .bench-tbl td:first-child,
+    .bench-tbl th:nth-child(2), .bench-tbl td:nth-child(2) {
+      text-align: left;
+    }
+    .bench-tbl th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-subtle);
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+    .bench-tbl tr:hover td {
+      background: var(--accent-soft);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="site-header">
+      <div>
+        <div class="brand-row">
+          <span class="byte-seal">&lt; 500 BYTES</span>
+          <h1 id="ui-title">micro-langid · 零依赖超微 20 语种检测器</h1>
+        </div>
+        <p class="subtitle" id="ui-subtitle">
+          487B Python (2 行) / 497B JS (单行) · 在线实时透视与 2,368 条留出测试集实测验证
+        </p>
+      </div>
+      <div class="header-controls">
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn active" id="btn-zh">中文</button>
+          <button type="button" class="seg-btn" id="btn-en">EN</button>
+        </div>
+        <button type="button" class="btn" id="btn-theme">☾ 深色</button>
+        <a class="btn" href="https://github.com/krisgale34/micro-langid" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </header>
+
+    <main class="studio-grid">
+      <!-- Left: Interactive Live Detector -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="ui-live-title">实时语种检测与特征透视</h2>
+          <button type="button" class="btn" id="btn-random">🎲 随机抽一条留出测试样本</button>
+        </div>
+
+        <div class="chip-bar" id="chip-bar"></div>
+
+        <textarea id="input-text" class="input-box" spellcheck="false"></textarea>
+
+        <div class="result-banner">
+          <div class="res-main">
+            <div class="iso-badge" id="res-iso">zh</div>
+            <div>
+              <div class="res-lang-name" id="res-name">中文 · Chinese</div>
+              <div class="res-meta" id="res-meta">耗时 12.4 µs · 命中 18 处特征</div>
+            </div>
+          </div>
+          <span class="truth-pill truth-ok" id="truth-pill" style="display:none;"></span>
+        </div>
+
+        <div class="xray-section">
+          <div class="sec-label">
+            <span id="ui-xray-label">零宽度前瞻命中高亮 (X-Ray)</span>
+            <span id="res-active-pat" style="font-family:var(--font-mono);text-transform:none;"></span>
+          </div>
+          <div class="xray-text" id="xray-box"></div>
+        </div>
+
+        <div class="xray-section">
+          <div class="sec-label">
+            <span id="ui-top-label">20 语种模式匹配得分 Top-6</span>
+            <span>(?={pattern}) hits</span>
+          </div>
+          <div class="score-list" id="score-list"></div>
+        </div>
+      </section>
+
+      <!-- Right: <500B Source Code & Live 2,368-Sample Benchmark -->
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="ui-code-title">完整微缩源码（含全部 20 语种特征）</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div class="seg-group">
+                <button type="button" class="seg-btn active" id="tab-js">JS · 497B</button>
+                <button type="button" class="seg-btn" id="tab-py">Python · 487B</button>
+              </div>
+              <button type="button" class="btn" id="btn-copy">复制代码</button>
+            </div>
+          </div>
+          <pre class="code-pre" id="code-display"></pre>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="ui-bench-title">Kaggle + 中日韩 2,368 条留出集在线实测</h2>
+              <div style="font-size:12px;color:var(--text-sec);margin-top:2px;" id="ui-bench-desc">
+                在当前浏览器内直接用上方 497 字节函数跑完 2,068 条 Kaggle 官方留出集 + 300 条中日韩样本
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-run-bench">▶ 立即运行 2,368 条实测</button>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div class="kpi-num" id="b-acc20">--%</div>
+              <div class="kpi-cap" id="ui-kpi1">20 语种总准确率 (N=2,368)</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-num" id="b-f1">--%</div>
+              <div class="kpi-cap" id="ui-kpi2">20 语种宏平均 F1</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-num" id="b-kag">--%</div>
+              <div class="kpi-cap" id="ui-kpi3">Kaggle 17 语种 (N=2,068)</div>
+            </div>
+          </div>
+
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;font-family:var(--font-mono);" id="b-speed-line"></div>
+
+          <div class="bench-table-wrap" id="bench-wrap" style="display:none;">
+            <table class="bench-tbl">
+              <thead>
+                <tr>
+                  <th>ISO</th>
+                  <th id="th-lang">语种</th>
+                  <th id="th-sup">样本</th>
+                  <th>Recall</th>
+                  <th>Prec</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody id="bench-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // The literal 497-byte zero-dependency 20-language detector:
+    const RAW_JS = `L=s=>(s=\` \${s.toLowerCase()} \`,m=k=0,"[dyf] |th| th|ng |yo|ea/.?é|ai|ous|nt |ur|'e/.?[¿íó]| e[ls]|ue|ien|y | lo/.?[ãêíõ]|m |éd|do|eu | um/i |to |zi|no/.?[äåö]|ja/[eow]e|aa|ij| z|k |oo/.?[ğış]|bi/ch|ei|ie |st |ich/.?[åæø]|g |hv|kk/[Ͱ-Ͽ]/[Ѐ-ӿ]/[؀-ۿ]/[ऀ-ॿ]/[஀-௿]/[ಀ-೿]/[ം-ൿ]/.?[぀-ヿ]/(?!.*[぀-ヿ])[一-鿿]/[가-ퟯ]".split\`/\`.map((g,i)=>(v=s.match(RegExp(\`(?=\${g})\`,"gs"))?.length)>m&&(m=v,k=i*2)),"enfresptitsvnltrdedaelruarhitaknmljazhko".slice(k,k+2))`;
+    const RAW_PY = `from re import*\nL=lambda s:"enfresptitsvnltrdedaelruarhitaknmljazhko"[max(range(20),key=lambda i:len(findall("(?s)(?="+"[dyf] |th| th|ng |yo|ea/.?é|ai|ous|nt |ur|'e/.?[¿íó]| e[ls]|ue|ien|y | lo/.?[ãêíõ]|m |éd|do|eu | um/i |to |zi|no/.?[äåö]|ja/[eow]e|aa|ij| z|k |oo/.?[ğış]|bi/ch|ei|ie |st |ich/.?[åæø]|g |hv|kk/[Ͱ-Ͽ]/[Ѐ-ӿ]/[؀-ۿ]/[ऀ-ॿ]/[஀-௿]/[ಀ-೿]/[ം-ൿ]/.?[぀-ヿ]/(?!.*[぀-ヿ])[一-鿿]/[가-ퟯ]".split("/")[i]+")",f" {s.lower()} ")))*2:][:2]`;
+
+    // Evaluate the exact 497-byte one-liner
+    const detectL = new Function(`${RAW_JS}; return L;`)();
+
+    const PAT_STR = "[dyf] |th| th|ng |yo|ea/.?é|ai|ous|nt |ur|'e/.?[¿íó]| e[ls]|ue|ien|y | lo/.?[ãêíõ]|m |éd|do|eu | um/i |to |zi|no/.?[äåö]|ja/[eow]e|aa|ij| z|k |oo/.?[ğış]|bi/ch|ei|ie |st |ich/.?[åæø]|g |hv|kk/[Ͱ-Ͽ]/[Ѐ-ӿ]/[؀-ۿ]/[ऀ-ॿ]/[஀-௿]/[ಀ-೿]/[ം-ൿ]/.?[぀-ヿ]/(?!.*[぀-ヿ])[一-鿿]/[가-ퟯ]";
+    const PAT_LIST = PAT_STR.split("/");
+    const ORDER_ISOS = ["en","fr","es","pt","it","sv","nl","tr","de","da","el","ru","ar","hi","ta","kn","ml","ja","zh","ko"];
+
+    const LANGS = {
+      zh: { zh: "中文", en: "Chinese", sample: "请问这款衣服包邮吗？今天下单什么时候能发货？" },
+      en: { zh: "英语", en: "English", sample: "Where is my order? The tracking link has not updated for three days." },
+      ja: { zh: "日语", en: "Japanese", sample: "この商品は在庫がありますか？今日注文すると明日届きますか？" },
+      ko: { zh: "韩语", en: "Korean", sample: "포장도 꼼꼼하고 배송이 정말 빨라서 아주 만족스럽습니다!" },
+      es: { zh: "西班牙语", en: "Spanish", sample: "¿Cuánto tarda el envío a Madrid y tienen devolución gratuita?" },
+      fr: { zh: "法语", en: "French", sample: "Livraison super rapide et emballage soigné, la qualité est excellente !" },
+      de: { zh: "德语", en: "German", sample: "Die Lieferung war extrem schnell und die Qualität hat mich überzeugt." },
+      pt: { zh: "葡萄牙语", en: "Portuguese", sample: "O produto chegou bem antes do prazo, excelente custo benefício!" },
+      it: { zh: "意大利语", en: "Italian", sample: "Spedizione velocissima e imballaggio perfetto, ottimo acquisto." },
+      nl: { zh: "荷兰语", en: "Dutch", sample: "Hartelijk bedankt voor de snelle levering, het pakket was keurig verpakt!" },
+      sv: { zh: "瑞典语", en: "Swedish", sample: "Leveransen gick väldigt snabbt och produkten fungerar precis som utlovat." },
+      da: { zh: "丹麦语", en: "Danish", sample: "Jeg må hellere gå en anden måde at løse dette problem på i dag." },
+      tr: { zh: "土耳其语", en: "Turkish", sample: "Kargo çok hızlı geldi, ürünün kalitesi fiyatına göre gerçekten harika." },
+      ru: { zh: "俄语", en: "Russian", sample: "Посылка пришла очень быстро, упаковано отлично, качество товара на высоте!" },
+      ar: { zh: "阿拉伯语", en: "Arabic", sample: "المنتج ممتاز جداً وجودته عالية والشحن كان سريعاً للغاية، شكراً لكم." },
+      el: { zh: "希腊语", en: "Greek", sample: "Η παραγγελία έφτασε πολύ γρήγορα και η ποιότητα είναι εξαιρετική!" },
+      hi: { zh: "印地语", en: "Hindi", sample: "यह प्रोडक्ट बहुत अच्छा है और इसकी डिलीवरी भी समय से पहले हो गई।" },
+      ta: { zh: "泰米尔语", en: "Tamil", sample: "நான் இங்கே குதித்தால் என்ன நடக்கும் என்று உங்களுக்குத் தெரியுமா?" },
+      kn: { zh: "卡纳达语", en: "Kannada", sample: "ನಾನು ನಿಮಗೆ ಆ ರಹಸ್ಯ ಸಲಹೆಯನ್ನು ಇಂದು ಸಂಜೆ ತಿಳಿಸುತ್ತೇನೆ." },
+      ml: { zh: "马拉雅拉姆语", en: "Malayalam", sample: "തീർച്ചയായും, നിങ്ങളുടെ സഹായത്തിന് വളരെ അധികം നന്ദിയുണ്ട്." }
+    };
+
+    const DISPLAY_ORDER = ["zh","en","ja","ko","es","fr","de","pt","it","nl","sv","da","tr","ru","ar","el","hi","ta","kn","ml"];
+
+    let uiLang = "zh";
+    let codeTab = "js";
+    let currentGold = "zh";
+    let cachedDataset = null;
+
+    const I18N = {
+      zh: {
+        title: "micro-langid · 零依赖超微 20 语种检测器",
+        subtitle: "487B Python (2 行) / 497B JS (单行) · 在线实时透视与 2,368 条留出测试集实测验证",
+        liveTitle: "实时语种检测与特征透视",
+        randomBtn: "🎲 随机抽一条留出测试样本",
+        xrayLabel: "零宽度前瞻命中高亮 (X-Ray)",
+        topLabel: "20 语种模式匹配得分 Top-6",
+        codeTitle: "完整微缩源码（含全部 20 语种特征）",
+        copyBtn: "复制代码",
+        copied: "已复制 ✓",
+        benchTitle: "Kaggle + 中日韩 2,368 条留出集在线实测",
+        benchDesc: "在当前浏览器内直接用上方 497 字节函数跑完 2,068 条 Kaggle 官方留出集 + 300 条中日韩样本",
+        runBench: "▶ 立即运行 2,368 条实测",
+        running: "正在实测...",
+        rerun: "↻ 重新实测 2,368 条",
+        kpi1: "20 语种总准确率 (N=2,368)",
+        kpi2: "20 语种宏平均 F1",
+        kpi3: "Kaggle 17 语种 (N=2,068)",
+        darkBtn: "☾ 深色",
+        lightBtn: "☀ 浅色",
+        thLang: "语种",
+        thSup: "样本"
+      },
+      en: {
+        title: "micro-langid · Zero-Dependency <500B 20-Language Detector",
+        subtitle: "487B Python (2 lines) / 497B JS (1 line) · Live X-Ray Inspector & 2,368-Sample Held-Out Benchmark",
+        liveTitle: "Live Language Detection & Feature X-Ray",
+        randomBtn: "🎲 Random Held-Out Test Sample",
+        xrayLabel: "Overlapping Lookahead Match X-Ray",
+        topLabel: "Top-6 Language Pattern Scores",
+        codeTitle: "Complete <500B Source Code (All 20 Languages)",
+        copyBtn: "Copy Code",
+        copied: "Copied ✓",
+        benchTitle: "Live 2,368-Sample Held-Out Benchmark (Kaggle + CJK)",
+        benchDesc: "Executes the literal 497-byte JS function in your browser across 2,068 Kaggle test samples + 300 CJK samples",
+        runBench: "▶ Run 2,368-Sample Benchmark",
+        running: "Running...",
+        rerun: "↻ Re-run 2,368 Samples",
+        kpi1: "20-Lang Accuracy (N=2,368)",
+        kpi2: "20-Lang Macro-F1",
+        kpi3: "Kaggle 17-Lang (N=2,068)",
+        darkBtn: "☾ Dark",
+        lightBtn: "☀ Light",
+        thLang: "Language",
+        thSup: "Samples"
+      }
+    };
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function renderChips() {
+      const bar = document.getElementById("chip-bar");
+      bar.innerHTML = "";
+      for (const iso of DISPLAY_ORDER) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lang-chip" + (currentGold === iso ? " active" : "");
+        btn.innerHTML = `<code>${iso}</code>${LANGS[iso][uiLang]}`;
+        btn.onclick = () => {
+          currentGold = iso;
+          document.getElementById("input-text").value = LANGS[iso].sample;
+          renderChips();
+          evaluateInput();
+        };
+        bar.appendChild(btn);
+      }
+    }
+
+    function evaluateInput() {
+      const raw = document.getElementById("input-text").value;
+      const t0 = performance.now();
+      const pred = detectL(raw);
+      const us = ((performance.now() - t0) * 1000).toFixed(1);
+
+      const padded = ` ${raw.toLowerCase()} `;
+      const scores = ORDER_ISOS.map((iso, idx) => {
+        const g = PAT_LIST[idx];
+        const m = padded.match(RegExp(`(?=${g})`, "gs"));
+        return { iso, pat: g, count: m ? m.length : 0 };
+      });
+
+      const winIdx = ORDER_ISOS.indexOf(pred);
+      const winPat = PAT_LIST[winIdx];
+      const winScore = scores[winIdx]?.count ?? 0;
+
+      document.getElementById("res-iso").textContent = pred;
+      const info = LANGS[pred];
+      document.getElementById("res-name").textContent = uiLang === "zh"
+        ? `${info.zh} · ${info.en}`
+        : `${info.en} (${info.zh})`;
+      document.getElementById("res-meta").textContent = uiLang === "zh"
+        ? `耗时 ${us} µs · 命中 ${winScore} 处特征`
+        : `${us} µs · ${winScore} pattern hits`;
+
+      const pill = document.getElementById("truth-pill");
+      if (currentGold) {
+        pill.style.display = "inline-block";
+        const ok = pred === currentGold;
+        pill.className = "truth-pill " + (ok ? "truth-ok" : "truth-err");
+        pill.textContent = ok
+          ? (uiLang === "zh" ? `✓ 与标签一致 (${currentGold})` : `✓ Matches Gold (${currentGold})`)
+          : (uiLang === "zh" ? `✗ 标签: ${currentGold} → 预测: ${pred}` : `✗ Gold: ${currentGold} → Pred: ${pred}`);
+      } else {
+        pill.style.display = "none";
+      }
+
+      document.getElementById("res-active-pat").textContent = `/${winPat}/`;
+
+      // Highlight matched spans in raw text
+      const hitMask = new Uint8Array(raw.length);
+      const low = ` ${raw.toLowerCase()} `;
+      try {
+        const rx = new RegExp(winPat, "gs");
+        for (let pos = 0; pos < low.length; pos++) {
+          rx.lastIndex = pos;
+          const m = rx.exec(low);
+          if (m && m.index === pos) {
+            const spanLen = Math.max(1, m[0].length);
+            for (let j = pos; j < pos + spanLen; j++) {
+              const origIdx = j - 1;
+              if (origIdx >= 0 && origIdx < raw.length) hitMask[origIdx] = 1;
+            }
+          }
+        }
+      } catch (_) {}
+
+      let html = "";
+      let inHit = false;
+      for (let i = 0; i < raw.length; i++) {
+        if (hitMask[i] && !inHit) { html += '<span class="xray-hit">'; inHit = true; }
+        else if (!hitMask[i] && inHit) { html += "</span>"; inHit = false; }
+        html += escHtml(raw[i]);
+      }
+      if (inHit) html += "</span>";
+      document.getElementById("xray-box").innerHTML = html || `<span style="color:var(--text-muted)">(empty)</span>`;
+
+      // Render Top-6 score bars
+      const sorted = [...scores].sort((a, b) => b.count - a.count).slice(0, 6);
+      const maxC = Math.max(1, sorted[0]?.count || 1);
+      document.getElementById("score-list").innerHTML = sorted.map(item => `
+        <div class="score-row">
+          <div><strong style="font-family:var(--font-mono);text-transform:uppercase;">${item.iso}</strong> ${LANGS[item.iso][uiLang]}</div>
+          <div class="score-track"><div class="score-fill" style="width:${(item.count / maxC * 100).toFixed(1)}%"></div></div>
+          <div class="score-pat" title="${escHtml(item.pat)}">${escHtml(item.pat)}</div>
+          <div class="score-num">${item.count}</div>
+        </div>
+      `).join("");
+    }
+
+    function updateCodeBox() {
+      const code = codeTab === "js" ? RAW_JS : RAW_PY;
+      const bytes = new TextEncoder().encode(code).length;
+      document.getElementById("tab-js").classList.toggle("active", codeTab === "js");
+      document.getElementById("tab-py").classList.toggle("active", codeTab === "py");
+      document.getElementById("tab-js").textContent = `JS · ${new TextEncoder().encode(RAW_JS).length}B`;
+      document.getElementById("tab-py").textContent = `Python · ${new TextEncoder().encode(RAW_PY).length}B`;
+      document.getElementById("code-display").textContent = code;
+    }
+
+    async function ensureDataset() {
+      if (!cachedDataset) {
+        const res = await fetch("/api/testset");
+        cachedDataset = await res.json();
+      }
+      return cachedDataset;
+    }
+
+    async function runFullBenchmark() {
+      const btn = document.getElementById("btn-run-bench");
+      btn.disabled = true;
+      btn.textContent = I18N[uiLang].running;
+
+      const ds = await ensureDataset();
+      const kag = ds.kaggle_heldout;
+      const cjk = ds.cjk_heldout;
+      const all = kag.concat(cjk);
+
+      // Warmup
+      for (let i = 0; i < 60; i++) detectL(all[i][1]);
+
+      const t0 = performance.now();
+      let kagOk = 0;
+      const tp = {}, fp = {}, sup = {};
+      for (const iso of ORDER_ISOS) { tp[iso] = 0; fp[iso] = 0; sup[iso] = 0; }
+
+      for (let i = 0; i < kag.length; i++) {
+        const [gold, txt] = kag[i];
+        const p = detectL(txt);
+        sup[gold]++;
+        if (p === gold) { tp[gold]++; kagOk++; }
+        else { fp[p] = (fp[p] || 0) + 1; }
+      }
+      let cjkOk = 0;
+      for (let i = 0; i < cjk.length; i++) {
+        const [gold, txt] = cjk[i];
+        const p = detectL(txt);
+        sup[gold]++;
+        if (p === gold) { tp[gold]++; cjkOk++; }
+        else { fp[p] = (fp[p] || 0) + 1; }
+      }
+      const dtMs = performance.now() - t0;
+
+      const totOk = kagOk + cjkOk;
+      const acc20 = (totOk / all.length * 100).toFixed(2);
+      const accKag = (kagOk / kag.length * 100).toFixed(2);
+
+      const rows = [];
+      let f1Sum = 0;
+      for (const iso of ORDER_ISOS) {
+        const s = sup[iso];
+        const c = tp[iso];
+        const rec = s ? (c / s * 100) : 0;
+        const prec = (c + fp[iso]) ? (c / (c + fp[iso]) * 100) : 0;
+        const f1 = (prec + rec) ? (2 * prec * rec / (prec + rec)) : 0;
+        f1Sum += f1;
+        rows.push({ iso, s, c, rec, prec, f1 });
+      }
+      rows.sort((a, b) => b.f1 - a.f1);
+      const macroF1 = (f1Sum / ORDER_ISOS.length).toFixed(2);
+
+      document.getElementById("b-acc20").textContent = `${acc20}%`;
+      document.getElementById("b-f1").textContent = `${macroF1}%`;
+      document.getElementById("b-kag").textContent = `${accKag}%`;
+
+      const usPer = (dtMs / all.length * 1000).toFixed(1);
+      const sps = Math.round(all.length / (dtMs / 1000)).toLocaleString();
+      document.getElementById("b-speed-line").textContent = uiLang === "zh"
+        ? `✓ 已在当前浏览器完成 2,368 条实测：命中 ${totOk.toLocaleString()}/2,368 · 总耗时 ${dtMs.toFixed(1)} ms (${usPer} µs/条, ${sps} 条/秒) · 点击任意行可抽样检验`
+        : `✓ Executed 2,368 samples live in browser: ${totOk.toLocaleString()}/2,368 correct in ${dtMs.toFixed(1)} ms (${usPer} µs/sample, ${sps} samples/sec) · Click any row to inspect`;
+
+      const tbody = document.getElementById("bench-tbody");
+      tbody.innerHTML = rows.map(r => `
+        <tr data-iso="${r.iso}">
+          <td><code style="font-weight:700;">${r.iso}</code></td>
+          <td>${LANGS[r.iso][uiLang]}</td>
+          <td style="font-family:var(--font-mono);">${r.c}/${r.s}</td>
+          <td style="font-family:var(--font-mono);">${r.rec.toFixed(1)}%</td>
+          <td style="font-family:var(--font-mono);">${r.prec.toFixed(1)}%</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:var(--accent);">${r.f1.toFixed(2)}%</td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("tr").forEach(tr => {
+        tr.onclick = () => {
+          const iso = tr.dataset.iso;
+          const pool = all.filter(x => x[0] === iso);
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          if (pick) {
+            currentGold = pick[0];
+            document.getElementById("input-text").value = pick[1];
+            renderChips();
+            evaluateInput();
+          }
+        };
+      });
+
+      document.getElementById("bench-wrap").style.display = "block";
+      btn.disabled = false;
+      btn.textContent = I18N[uiLang].rerun;
+    }
+
+    function applyI18n() {
+      const t = I18N[uiLang];
+      document.getElementById("ui-title").textContent = t.title;
+      document.getElementById("ui-subtitle").textContent = t.subtitle;
+      document.getElementById("ui-live-title").textContent = t.liveTitle;
+      document.getElementById("btn-random").textContent = t.randomBtn;
+      document.getElementById("ui-xray-label").textContent = t.xrayLabel;
+      document.getElementById("ui-top-label").textContent = t.topLabel;
+      document.getElementById("ui-code-title").textContent = t.codeTitle;
+      document.getElementById("btn-copy").textContent = t.copyBtn;
+      document.getElementById("ui-bench-title").textContent = t.benchTitle;
+      document.getElementById("ui-bench-desc").textContent = t.benchDesc;
+      document.getElementById("btn-run-bench").textContent = document.getElementById("bench-wrap").style.display === "block" ? t.rerun : t.runBench;
+      document.getElementById("ui-kpi1").textContent = t.kpi1;
+      document.getElementById("ui-kpi2").textContent = t.kpi2;
+      document.getElementById("ui-kpi3").textContent = t.kpi3;
+      document.getElementById("th-lang").textContent = t.thLang;
+      document.getElementById("th-sup").textContent = t.thSup;
+      const isDark = document.documentElement.classList.contains("dark");
+      document.getElementById("btn-theme").textContent = isDark ? t.lightBtn : t.darkBtn;
+      document.getElementById("btn-zh").classList.toggle("active", uiLang === "zh");
+      document.getElementById("btn-en").classList.toggle("active", uiLang === "en");
+      renderChips();
+      evaluateInput();
+    }
+
+    document.getElementById("input-text").addEventListener("input", () => {
+      currentGold = null;
+      renderChips();
+      evaluateInput();
+    });
+
+    document.getElementById("btn-random").onclick = async () => {
+      const ds = await ensureDataset();
+      const all = ds.kaggle_heldout.concat(ds.cjk_heldout);
+      const [gold, txt] = all[Math.floor(Math.random() * all.length)];
+      currentGold = gold;
+      document.getElementById("input-text").value = txt;
+      renderChips();
+      evaluateInput();
+    };
+
+    document.getElementById("tab-js").onclick = () => { codeTab = "js"; updateCodeBox(); };
+    document.getElementById("tab-py").onclick = () => { codeTab = "py"; updateCodeBox(); };
+
+    document.getElementById("btn-copy").onclick = async () => {
+      const code = codeTab === "js" ? RAW_JS : RAW_PY;
+      await navigator.clipboard.writeText(code);
+      const btn = document.getElementById("btn-copy");
+      btn.textContent = I18N[uiLang].copied;
+      setTimeout(() => { btn.textContent = I18N[uiLang].copyBtn; }, 1400);
+    };
+
+    document.getElementById("btn-run-bench").onclick = runFullBenchmark;
+    document.getElementById("btn-zh").onclick = () => { uiLang = "zh"; applyI18n(); };
+    document.getElementById("btn-en").onclick = () => { uiLang = "en"; applyI18n(); };
+    document.getElementById("btn-theme").onclick = () => {
+      document.documentElement.classList.toggle("dark");
+      applyI18n();
+    };
+
+    // Init
+    document.getElementById("input-text").value = LANGS.zh.sample;
+    updateCodeBox();
+    applyI18n();
+  </script>
+</body>
+</html>
