@@ -9,7 +9,7 @@ const PY_CODE = fs.readFileSync(path.join(ROOT, "langid_micro.py"), "utf8").trim
 const JS_BYTES = Buffer.byteLength(JS_CODE, "utf8");
 const PY_BYTES = Buffer.byteLength(PY_CODE, "utf8");
 
-// Load the literal 497-byte detector function `L` into a clean scope
+// Load the literal 499-byte detector function `L` into a clean scope
 const detectFn = new Function(`${JS_CODE}; return L;`)();
 
 const INDEX_HTML = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
