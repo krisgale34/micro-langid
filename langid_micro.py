@@ -1,0 +1,2 @@
+from re import*
+L=lambda s:"enfresptitsvnltrdedaelruarhitaknmljazhko"[max(range(20),key=lambda i:len(findall("(?s)(?="+"[dyf] |th| th|ng |yo|ea/.?é|ai|ous|nt |ur|'e/.?[¿íó]| e[ls]|ue|ien|y | lo/.?[ãêíõ]|m |éd|do|eu | um/i |to |zi|no/.?[äåö]|ja/[eow]e|aa|ij| z|k |oo/.?[ğış]|bi/ch|ei|ie |st |ich/.?[åæø]|g |hv|kk/[Ͱ-Ͽ]/[Ѐ-ӿ]/[؀-ۿ]/[ऀ-ॿ]/[஀-௿]/[ಀ-೿]/[ം-ൿ]/.?[぀-ヿ]/(?!.*[぀-ヿ])[一-鿿]/[가-ퟯ]".split("/")[i]+")",f" {s.lower()} ")))*2:][:2]
